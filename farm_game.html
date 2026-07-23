@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>開心農場網頁版 - 田地擴充與存檔版</title>
+    <style>
+        :root {
+            --bg-color: #f4f9f4;
+            --card-bg: #ffffff;
+            --primary-color: #4CAF50;
+            --accent-color: #FF9800;
+            --text-color: #333333;
+            --border-radius: 12px;
+            --shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 12px;
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 480px;
+            background: var(--card-bg);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        header {
+            text-align: center;
+            border-bottom: 2px solid #eef2ee;
+            padding-bottom: 8px;
+        }
+
+        header h1 {
+            font-size: 1.4rem;
+            color: #2e7d32;
+        }
+
+        .status-card {
+            background: #e8f5e9;
+            padding: 10px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .status-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .exp-container {
+            width: 100%;
+            background-color: #c8e6c9;
+            height: 10px;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .exp-bar {
+            height: 100%;
+            background-color: #43a047;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        /* Tool Selector */
+        .tool-bar {
+            display: flex;
+            gap: 6px;
+            background: #f0f4f8;
+            padding: 8px;
+            border-radius: 8px;
+            justify-content: space-around;
+        }
+
+        .tool-btn {
+            flex: 1;
+            padding: 6px;
+            background: #fff;
+            border: 2px solid #ccc;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .tool-btn.active {
+            border-color: #2196F3;
+            background: #e3f2fd;
+        }
+
+        .farm-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin: 4px 0;
+        }
+
+        .plot {
+            aspect-ratio: 1;
+            background-color: #d7ccc8;
+            border: 2px solid #8d6e63;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            position: relative;
+            transition: transform 0.1s ease;
+        }
+
+        .plot:active {
+            transform: scale(0.95);
+        }
+
+        .plot.has-weed {
+            background-color: #c8e6c9;
+            border-color: #388e3c;
+        }
+
+        .plot.has-pest {
+            background-color: #ffcdd2;
+            border-color: #d32f2f;
+        }
+
+        .plot.locked {
+            background-color: #eceff1;
+            border: 2px dashed #b0bec5;
+            color: #78909c;
+        }
+
+        .plot-emoji {
+            font-size: 1.8rem;
+        }
+
+        .threat-badge {
+            position: absolute;
+            top: 2px;
+            right: 4px;
+            font-size: 1.1rem;
+            animation: pulse 1s infinite alternate;
+        }
+
+        @keyframes pulse {
+            from { transform: scale(1); }
+            to { transform: scale(1.2); }
+        }
+
+        .plot-timer {
+            font-size: 0.75rem;
+            color: #5d4037;
+            font-weight: bold;
+            margin-top: 2px;
+        }
+
+        .shop-section {
+            background: #fff8e1;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #ffe082;
+        }
+
+        .shop-title {
+            font-size: 0.9rem;
+            font-weight: bold;
+            margin-bottom: 6px;
+            color: #f57f17;
+        }
+
+        .shop-items {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 6px;
+        }
+
+        .shop-item {
+            background: #ffffff;
+            border: 2px solid #ffe082;
+            border-radius: 6px;
+            padding: 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .shop-item.selected {
+            border-color: #f57f17;
+            background-color: #fff3e0;
+        }
+
+        .shop-item-emoji {
+            font-size: 1.3rem;
+        }
+
+        .shop-item-info {
+            font-size: 0.7rem;
+            text-align: center;
+            color: #555;
+        }
+
+        .actions {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 6px;
+        }
+
+        button {
+            padding: 8px;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .btn-harvest { background-color: #4CAF50; color: white; }
+        .btn-clean { background-color: #00BCD4; color: white; }
+        .btn-expand { background-color: #8E24AA; color: white; }
+        .btn-chest { background-color: #FF9800; color: white; }
+        .btn-export { background-color: #3F51B5; color: white; }
+        .btn-import { background-color: #009688; color: white; }
+        .btn-reset { background-color: #e53935; color: white; grid-column: span 2; }
+
+        .footer-info {
+            text-align: center;
+            font-size: 0.75rem;
+            color: #888;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .modal {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            max-width: 300px;
+            width: 90%;
+            text-align: center;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .modal-btn {
+            flex: 1; padding: 8px; border: none; border-radius: 4px; cursor: pointer;
+        }
+
+        .modal-btn-confirm { background: #e53935; color: white; }
+        .modal-btn-cancel { background: #e0e0e0; color: #333; }
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    <header>
+        <h1>🌱 開心農場 (田地擴充版)</h1>
+        <p style="font-size:0.75rem; color:#666;">擴充田地、清除雜草與害蟲！</p>
+    </header>
+
+    <div class="status-card">
+        <div class="status-row">
+            <span>💰 金錢: $<span id="money">100</span></span>
+            <span>⭐ 等級: <span id="level">1</span></span>
+        </div>
+        <div class="status-row" style="font-size:0.75rem; color:#555;">
+            <span>EXP: <span id="exp">0</span> / <span id="max-exp">50</span></span>
+            <span>土地: <span id="plot-count">6</span>/12</span>
+        </div>
+        <div class="exp-container">
+            <div class="exp-bar" id="exp-bar"></div>
+        </div>
+    </div>
+
+    <!-- 工具選擇列 -->
+    <div class="tool-bar">
+        <div class="tool-btn active" id="tool-seed" onclick="selectTool('seed')">🌱 種植模式</div>
+        <div class="tool-btn" id="tool-weed" onclick="selectTool('weed')">✂️ 除草工具</div>
+        <div class="tool-btn" id="tool-pest" onclick="selectTool('pest')">🧴 殺蟲劑</div>
+    </div>
+
+    <div class="farm-grid" id="farm-grid"></div>
+
+    <div class="shop-section">
+        <div class="shop-title">🏪 種子商店</div>
+        <div class="shop-items" id="shop-items"></div>
+    </div>
+
+    <div class="actions">
+        <button class="btn-harvest" onclick="harvestAll()">🌾 一鍵收成</button>
+        <button class="btn-clean" onclick="cleanAllThreats()">🧹 一鍵除蟲草 ($10)</button>
+        <button class="btn-expand" onclick="expandPlot()">🚜 開墾新田地 (<span id="expand-cost">$100</span>)</button>
+        <button class="btn-chest" onclick="openChest()">🎁 開啟寶箱</button>
+        <button class="btn-export" onclick="exportSaveData()">📤 匯出存檔</button>
+        <button class="btn-import" onclick="triggerImport()">📥 匯入存檔</button>
+        <button class="btn-reset" onclick="showResetModal()">🔄 重新開始遊戲</button>
+    </div>
+
+    <!-- 隱藏的檔案選擇器用於匯入 JSON -->
+    <input type="file" id="import-file-input" accept=".json" style="display: none;" onchange="importSaveData(event)">
+
+    <div class="footer-info">
+        遊戲版本: 2.6.0 (本地端存檔匯入匯出版)
+    </div>
+</div>
+
+<div class="modal-overlay" id="reset-modal">
+    <div class="modal">
+        <h3>重新開始</h3>
+        <p>您確定要重新開始遊戲嗎？<br>所有進度將會遺失。</p>
+        <div class="modal-buttons">
+            <button class="modal-btn modal-btn-cancel" onclick="closeResetModal()">取消</button>
+            <button class="modal-btn modal-btn-confirm" onclick="confirmReset()">確定</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const seeds = [
+        { id: 'carrot', name: '胡蘿蔔', emoji: '🥕', cost: 10, sell: 25, time: 5, exp: 1 },
+        { id: 'wheat', name: '小麥', emoji: '🌾', cost: 20, sell: 55, time: 10, exp: 2 },
+        { id: 'corn', name: '玉米', emoji: '🌽', cost: 25, sell: 65, time: 15, exp: 3 },
+        { id: 'tomato', name: '番茄', emoji: '🍅', cost: 30, sell: 80, time: 30, exp: 5 }
+    ];
+
+    let currentTool = 'seed'; // 'seed', 'weed', 'pest'
+
+    const MAX_PLOTS = 12;
+
+    function createPlot(id) {
+        return { id: id, plant: null, progress: 0, ready: false, weed: false, pest: false, unlocked: id < 6 };
+    }
+
+    let gameState = {
+        money: 100,
+        level: 1,
+        exp: 0,
+        maxExp: 50,
+        selectedSeed: 'carrot',
+        plots: Array.from({ length: MAX_PLOTS }, (_, i) => createPlot(i))
+    };
+
+    function init() {
+        loadGame();
+        renderShop();
+        renderGrid();
+        updateUI();
+        setInterval(gameLoop, 1000);
+    }
+
+    function selectTool(tool) {
+        currentTool = tool;
+        document.querySelectorAll('.tool-btn').forEach(btn => btn.classList.remove('active'));
+        document.getElementById(`tool-${tool}`).classList.add('active');
+    }
+
+    function renderShop() {
+        const shopContainer = document.getElementById('shop-items');
+        shopContainer.innerHTML = '';
+        seeds.forEach(seed => {
+            const item = document.createElement('div');
+            item.className = `shop-item ${gameState.selectedSeed === seed.id ? 'selected' : ''}`;
+            item.onclick = () => {
+                selectSeed(seed.id);
+                selectTool('seed');
+            };
+            item.innerHTML = `
+                <div class="shop-item-emoji">${seed.emoji}</div>
+                <div style="font-weight:bold; font-size:0.8rem;">${seed.name}</div>
+                <div class="shop-item-info">$${seed.cost} | 售$${seed.sell} | ${seed.time}s</div>
+            `;
+            shopContainer.appendChild(item);
+        });
+    }
+
+    function selectSeed(seedId) {
+        gameState.selectedSeed = seedId;
+        renderShop();
+    }
+
+    function getUnlockedPlotCount() {
+        return gameState.plots.filter(p => p.unlocked).length;
+    }
+
+    function getExpandCost() {
+        const count = getUnlockedPlotCount();
+        return (count - 5) * 100;
+    }
+
+    function expandPlot() {
+        const count = getUnlockedPlotCount();
+        if (count >= MAX_PLOTS) {
+            alert('田地已達最大數量限制 (12塊)！');
+            return;
+        }
+        const cost = getExpandCost();
+        if (gameState.money >= cost) {
+            gameState.money -= cost;
+            const nextPlot = gameState.plots.find(p => !p.unlocked);
+            if (nextPlot) {
+                nextPlot.unlocked = true;
+            }
+            addExp(5);
+            saveGame();
+            updateUI();
+            renderGrid();
+            alert('🎉 成功開墾一片新田地！');
+        } else {
+            alert(`金錢不足！開墾新田地需要 $${cost}`);
+        }
+    }
+
+    function renderGrid() {
+        const grid = document.getElementById('farm-grid');
+        grid.innerHTML = '';
+        gameState.plots.forEach((plot, index) => {
+            const el = document.createElement('div');
+            let classNames = ['plot'];
+
+            if (!plot.unlocked) {
+                classNames.push('locked');
+                el.className = classNames.join(' ');
+                el.onclick = () => expandPlot();
+                const cost = getExpandCost();
+                el.innerHTML = `
+                    <div class="plot-emoji">🔒</div>
+                    <div class="plot-timer">開墾 $${cost}</div>
+                `;
+                grid.appendChild(el);
+                return;
+            }
+
+            if (plot.weed) classNames.push('has-weed');
+            if (plot.pest) classNames.push('has-pest');
+            el.className = classNames.join(' ');
+            el.onclick = () => handlePlotClick(index);
+
+            let emoji = '🟫';
+            let statusText = '空地';
+            let threatBadge = '';
+
+            if (plot.weed) threatBadge += '🌿';
+            if (plot.pest) threatBadge += '🐛';
+
+            if (plot.plant) {
+                const seedInfo = seeds.find(s => s.id === plot.plant);
+                if (plot.ready) {
+                    emoji = seedInfo ? seedInfo.emoji : '🌱';
+                    statusText = '可收成';
+                } else {
+                    emoji = '🌱';
+                    const remaining = seedInfo ? (seedInfo.time - plot.progress) : 0;
+                    statusText = (plot.weed || plot.pest) ? '已停止生長' : `${remaining}秒`;
+                }
+            }
+
+            el.innerHTML = `
+                ${threatBadge ? `<div class="threat-badge">${threatBadge}</div>` : ''}
+                <div class="plot-emoji">${emoji}</div>
+                <div class="plot-timer">${statusText}</div>
+            `;
+            grid.appendChild(el);
+        });
+    }
+
+    function handlePlotClick(index) {
+        const plot = gameState.plots[index];
+        if (!plot.unlocked) return;
+
+        if (currentTool === 'weed') {
+            if (plot.weed) {
+                plot.weed = false;
+                addExp(1);
+                saveGame();
+                renderGrid();
+            }
+            return;
+        }
+
+        if (currentTool === 'pest') {
+            if (plot.pest) {
+                plot.pest = false;
+                addExp(1);
+                saveGame();
+                renderGrid();
+            }
+            return;
+        }
+
+        if (currentTool === 'seed') {
+            if (!plot.plant) {
+                const seed = seeds.find(s => s.id === gameState.selectedSeed);
+                if (gameState.money >= seed.cost) {
+                    gameState.money -= seed.cost;
+                    plot.plant = seed.id;
+                    plot.progress = 0;
+                    plot.ready = false;
+                    plot.weed = false;
+                    plot.pest = false;
+                    saveGame();
+                    updateUI();
+                    renderGrid();
+                } else {
+                    alert('金錢不足！');
+                }
+            } else if (plot.ready && !plot.weed && !plot.pest) {
+                harvestPlot(index);
+            }
+        }
+    }
+
+    function harvestPlot(index) {
+        const plot = gameState.plots[index];
+        if (plot.plant && plot.ready && !plot.weed && !plot.pest) {
+            const seed = seeds.find(s => s.id === plot.plant);
+            if (seed) gameState.money += seed.sell;
+            addExp(seed ? seed.exp : 1);
+            plot.plant = null;
+            plot.progress = 0;
+            plot.ready = false;
+            saveGame();
+            updateUI();
+            renderGrid();
+        }
+    }
+
+    function harvestAll() {
+        let count = 0;
+        gameState.plots.forEach((plot, index) => {
+            if (plot.unlocked && plot.plant && plot.ready && !plot.weed && !plot.pest) {
+                harvestPlot(index);
+                count++;
+            }
+        });
+        if (count === 0) alert('沒有可收成的農作物！');
+    }
+
+    function cleanAllThreats() {
+        if (gameState.money < 10) {
+            alert('金錢不足 $10！');
+            return;
+        }
+        let cleaned = false;
+        gameState.plots.forEach(plot => {
+            if (plot.unlocked && (plot.weed || plot.pest)) {
+                plot.weed = false;
+                plot.pest = false;
+                cleaned = true;
+            }
+        });
+        if (cleaned) {
+            gameState.money -= 10;
+            updateUI();
+            renderGrid();
+            saveGame();
+        } else {
+            alert('目前沒有雜草或害蟲！');
+        }
+    }
+
+    function gameLoop() {
+        let updated = false;
+
+        gameState.plots.forEach(plot => {
+            if (plot.unlocked && plot.plant && !plot.ready) {
+                if (!plot.weed && Math.random() < 0.05) {
+                    plot.weed = true;
+                    updated = true;
+                }
+                if (!plot.pest && Math.random() < 0.04) {
+                    plot.pest = true;
+                    updated = true;
+                }
+
+                if (!plot.weed && !plot.pest) {
+                    const seed = seeds.find(s => s.id === plot.plant);
+                    if (seed) {
+                        plot.progress += 1;
+                        if (plot.progress >= seed.time) {
+                            plot.ready = true;
+                        }
+                    }
+                    updated = true;
+                }
+            }
+        });
+
+        if (updated) {
+            renderGrid();
+            saveGame();
+        }
+    }
+
+    function addExp(amount) {
+        gameState.exp += amount;
+        if (gameState.exp >= gameState.maxExp) {
+            gameState.exp -= gameState.maxExp;
+            gameState.level += 1;
+            gameState.maxExp = Math.floor(gameState.maxExp * 1.5);
+            alert(`🎉 恭喜升級！達到等級 ${gameState.level}！`);
+        }
+        updateUI();
+    }
+
+    function openChest() {
+        const rewards = [
+            { type: 'money', val: 30, msg: '獲得 $30 金幣！' },
+            { type: 'money', val: 80, msg: '幸運大獎！獲得 $80 金幣！' },
+            { type: 'exp', val: 20, msg: '獲得 +20 經驗值！' }
+        ];
+        const res = rewards[Math.floor(Math.random() * rewards.length)];
+        if (res.type === 'money') gameState.money += res.val;
+        if (res.type === 'exp') addExp(res.val);
+        alert(`🎁 開啟寶箱！\n${res.msg}`);
+        updateUI();
+        saveGame();
+    }
+
+    function updateUI() {
+        document.getElementById('money').innerText = gameState.money;
+        document.getElementById('level').innerText = gameState.level;
+        document.getElementById('exp').innerText = gameState.exp;
+        document.getElementById('max-exp').innerText = gameState.maxExp;
+        const unlockedCount = getUnlockedPlotCount();
+        document.getElementById('plot-count').innerText = unlockedCount;
+        
+        const expandCostSpan = document.getElementById('expand-cost');
+        if (unlockedCount >= MAX_PLOTS) {
+            expandCostSpan.innerText = '已滿';
+        } else {
+            expandCostSpan.innerText = `$${getExpandCost()}`;
+        }
+
+        const pct = Math.min(100, (gameState.exp / gameState.maxExp) * 100);
+        document.getElementById('exp-bar').style.width = pct + '%';
+    }
+
+    function showResetModal() { document.getElementById('reset-modal').style.display = 'flex'; }
+    function closeResetModal() { document.getElementById('reset-modal').style.display = 'none'; }
+
+    function confirmReset() {
+        localStorage.removeItem('emoji_farm_save_v3');
+        gameState = {
+            money: 100, level: 1, exp: 0, maxExp: 50, selectedSeed: 'carrot',
+            plots: Array.from({ length: MAX_PLOTS }, (_, i) => createPlot(i))
+        };
+        closeResetModal();
+        renderShop();
+        renderGrid();
+        updateUI();
+    }
+
+    function saveGame() {
+        localStorage.setItem('emoji_farm_save_v3', JSON.stringify(gameState));
+    }
+
+    function loadGame() {
+        const saved = localStorage.getItem('emoji_farm_save_v3');
+        if (saved) {
+            try {
+                const parsed = JSON.parse(saved);
+                if (parsed.plots && parsed.plots.length < MAX_PLOTS) {
+                    while (parsed.plots.length < MAX_PLOTS) {
+                        parsed.plots.push(createPlot(parsed.plots.length));
+                    }
+                }
+                gameState = { ...gameState, ...parsed };
+            } catch(e) {}
+        }
+    }
+
+    /* === 匯出與匯入功能 === */
+    function exportSaveData() {
+        saveGame(); // 確保匯出前存檔最新
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(gameState, null, 2));
+        const downloadAnchor = document.createElement('a');
+        
+        // 生成檔名 (帶時間戳記)
+        const dateStr = new Date().toISOString().slice(0, 10);
+        downloadAnchor.setAttribute("href", dataStr);
+        downloadAnchor.setAttribute("download", `farm_save_${dateStr}.json`);
+        document.body.appendChild(downloadAnchor);
+        downloadAnchor.click();
+        downloadAnchor.remove();
+    }
+
+    function triggerImport() {
+        document.getElementById('import-file-input').click();
+    }
+
+    function importSaveData(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const importedData = JSON.parse(e.target.result);
+                // 驗證 JSON 結構
+                if (typeof importedData.money === 'number' && Array.isArray(importedData.plots)) {
+                    if (importedData.plots.length < MAX_PLOTS) {
+                        while (importedData.plots.length < MAX_PLOTS) {
+                            importedData.plots.push(createPlot(importedData.plots.length));
+                        }
+                    }
+                    gameState = { ...gameState, ...importedData };
+                    saveGame();
+                    renderShop();
+                    renderGrid();
+                    updateUI();
+                    alert('📥 遊戲紀錄匯入成功！');
+                } else {
+                    alert('⚠️ 匯入失敗：格式不符合遊戲存檔結構。');
+                }
+            } catch (err) {
+                alert('⚠️ 匯入失敗：無效的 JSON 檔案。');
+            }
+            // 清空 input 讓同一個檔案能重複選擇
+            event.target.value = '';
+        };
+        reader.readAsText(file);
+    }
+
+    window.onload = init;
+</script>
+
+</body>
+</html>
